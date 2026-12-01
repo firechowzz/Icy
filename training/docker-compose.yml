@@ -1,19 +1,10 @@
 version: "3.8"
 
-services:
-  mysql57:
-    image: mysql:5.7
-    container_name: medcare_mysql57
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: medcare_crm
-    ports:
-      - "3307:3306"
-    volumes:
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
-    command: --sql-mode="NO_ENGINE_SUBSTITUTION"
+# Database is hosted remotely (no local MySQL container).
+# Connection settings come from ./.env, which docker compose loads automatically
+# for ${VAR} interpolation. Startup fails fast if a required variable is missing.
 
+services:
   php56-legacy:
     build:
       context: .
@@ -22,14 +13,13 @@ services:
     ports:
       - "8056:80"
     environment:
-      DB_HOST: mysql57
-      DB_USER: root
-      DB_PASS: root
-      DB_NAME: medcare_crm
+      DB_HOST: ${DB_HOST:?DB_HOST must be set in .env}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:?DB_USER must be set in .env}
+      DB_PASS: ${DB_PASS:?DB_PASS must be set in .env}
+      DB_NAME: ${DB_NAME:?DB_NAME must be set in .env}
     volumes:
       - .:/var/www/html
-    depends_on:
-      - mysql57
 
   php83-target:
     build:
@@ -39,11 +29,11 @@ services:
     ports:
       - "8083:80"
     environment:
-      DB_HOST: mysql57
-      DB_USER: root
-      DB_PASS: root
-      DB_NAME: medcare_crm
+      DB_HOST: ${DB_HOST:?DB_HOST must be set in .env}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:?DB_USER must be set in .env}
+      DB_PASS: ${DB_PASS:?DB_PASS must be set in .env}
+      # PHP 8.3 target runs against the migrated database
+      DB_NAME: ${DB_NAME_MIGRATED:?DB_NAME_MIGRATED must be set in .env}
     volumes:
       - .:/var/www/html
-    depends_on:
-      - mysql57
